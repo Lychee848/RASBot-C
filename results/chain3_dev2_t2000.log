@@ -1,0 +1,43 @@
+FIRING rep 1 [unif_1] pos1/3 t_off=2000.0ms: n_err=46 col%16=[13] max_rel=0.882353
+FIRING rep 3 [unif_1] pos1/3 t_off=2000.0ms: n_err=92 col%16=[13] max_rel=2.088889
+FIRING rep 5 [unif_025] pos2/3 t_off=2000.0ms: n_err=477 col%16=[13] max_rel=153.854370
+FIRING rep 6 [unif_025] pos1/3 t_off=2000.0ms: n_err=63 col%16=[13] max_rel=9.327272
+FIRING rep 10 [unif_1] pos1/3 t_off=2000.0ms: n_err=15 col%16=[13] max_rel=0.236967
+FIRING rep 10 [unif_1] pos2/3 t_off=2000.0ms: n_err=16 col%16=[13] max_rel=0.465116
+FIRING rep 11 [unif_025] pos2/3 t_off=2000.0ms: n_err=249 col%16=[13] max_rel=1224.111084
+FIRING rep 12 [unif_1] pos1/3 t_off=2000.0ms: n_err=92 col%16=[13] max_rel=4993.000000
+FIRING rep 12 [unif_1] pos3/3 t_off=2000.0ms: n_err=94 col%16=[13] max_rel=40.599998
+FIRING rep 13 [unif_025] pos1/3 t_off=2000.0ms: n_err=348 col%16=[13] max_rel=151.528000
+FIRING rep 15 [unif_1] pos2/3 t_off=2000.0ms: n_err=169 col%16=[13] max_rel=2.311111
+FIRING rep 16 [unif_025] pos3/3 t_off=2000.0ms: n_err=31 col%16=[13] max_rel=2.000000
+FIRING rep 18 [unif_1] pos2/3 t_off=2000.0ms: n_err=339 col%16=[13] max_rel=3583.000000
+FIRING rep 19 [unif_025] pos2/3 t_off=2000.0ms: n_err=16 col%16=[13] max_rel=0.790816
+
+=== device=2 dtype=bf16 mode=mix t_off=2000.0ms reps=20×6配方 chain=3 wall=242s ===
+  [randn_x1]
+      pos1: 0/20 (0.0%) col_mod16=[] max_rel=0.0000  pos2: 0/20 (0.0%) col_mod16=[] max_rel=0.0000  pos3: 0/20 (0.0%) col_mod16=[] max_rel=0.0000
+  [randn_x025]
+      pos1: 0/20 (0.0%) col_mod16=[] max_rel=0.0000  pos2: 0/20 (0.0%) col_mod16=[] max_rel=0.0000  pos3: 0/20 (0.0%) col_mod16=[] max_rel=0.0000
+  [randn_x1_b]
+      pos1: 0/20 (0.0%) col_mod16=[] max_rel=0.0000  pos2: 0/20 (0.0%) col_mod16=[] max_rel=0.0000  pos3: 0/20 (0.0%) col_mod16=[] max_rel=0.0000
+  [unif_025]
+      pos1: 2/20 (10.0%) col_mod16=[13] max_rel=151.5280  pos2: 3/20 (15.0%) col_mod16=[13] max_rel=1224.1111  pos3: 1/20 (5.0%) col_mod16=[13] max_rel=2.0000
+      组合: pos1×2, pos2×3, pos3×1
+  [unif_1]
+      pos1: 4/20 (20.0%) col_mod16=[13] max_rel=4993.0000  pos2: 3/20 (15.0%) col_mod16=[13] max_rel=3583.0000  pos3: 1/20 (5.0%) col_mod16=[13] max_rel=40.6000
+      组合: pos1×2, pos2×2, pos1+pos2×1, pos1+pos3×1
+  [randn_x00625]
+      pos1: 0/20 (0.0%) col_mod16=[] max_rel=0.0000  pos2: 0/20 (0.0%) col_mod16=[] max_rel=0.0000  pos3: 0/20 (0.0%) col_mod16=[] max_rel=0.0000
+
+--- 按位置合计 (所有配方) ---
+  pos1: firing=6/120 (5.0%)  col_mod16=[13]  max_rel=4993.0000
+  pos2: firing=6/120 (5.0%)  col_mod16=[13]  max_rel=3583.0000
+  pos3: firing=2/120 (1.7%)  col_mod16=[13]  max_rel=40.6000
+--- 触发组合合计 ---
+  pos1: 4 次
+  pos2: 5 次
+  pos1+pos2: 1 次
+  pos3: 1 次
+  pos1+pos3: 1 次
+解读: 仅pos1=4 次 (单次瞬态), pos1+2+3 全中=0 次 (窗口内持续故障)
+判定: 故障复现 — pinned-lane col≡13 mod16 指纹(device2)匹配

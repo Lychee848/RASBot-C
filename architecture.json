@@ -1,0 +1,482 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "NPU Pressure Test Skill 架构(Phase K 优化版)",
+    "locale": "zh-CN",
+    "quality_profile": "showcase",
+    "output": "architecture.html",
+    "viewBox": [
+      1240,
+      840
+    ],
+    "views": [
+      {
+        "id": "main-exec-path",
+        "label": "主执行链路",
+        "focus": [
+          "user",
+          "orchestrator",
+          "dualgen",
+          "harness",
+          "npu"
+        ],
+        "note": "从用户输入到 NPU 压测执行的主路径。"
+      },
+      {
+        "id": "phase-k-pipeline",
+        "label": "知识流水线 Phase K",
+        "focus": [
+          "user",
+          "kb",
+          "kpipeline",
+          "know",
+          "dualgen",
+          "orchestrator"
+        ],
+        "note": "原始文档 → 事实卡 → 原则卡(observable 绑定)→ K.3 三维用例设计输入。"
+      },
+      {
+        "id": "evolution-loop",
+        "label": "分析与进化循环",
+        "focus": [
+          "results",
+          "analyzer",
+          "dualgen",
+          "gknowledge",
+          "know"
+        ],
+        "note": "未收敛时反馈生成;§3.2.5 两层判定回写原则 evidence_log;收敛后更新全局历史。"
+      },
+      {
+        "id": "reporting",
+        "label": "报告产物",
+        "focus": [
+          "orchestrator",
+          "coverage",
+          "user"
+        ],
+        "note": "能力地图 HTML 报告的生成与交付。"
+      }
+    ]
+  },
+  "components": [
+    {
+      "id": "user",
+      "type": "external",
+      "label": "用户",
+      "sublabel": "故障描述 · 转向 · 确认",
+      "pos": [
+        40,
+        300
+      ],
+      "size": [
+        120,
+        64
+      ]
+    },
+    {
+      "id": "orchestrator",
+      "type": "backend",
+      "label": "Claude 编排层",
+      "sublabel": "SKILL.md · Phase K + 0–4",
+      "tag": "autopilot 门控",
+      "pos": [
+        250,
+        300
+      ],
+      "size": [
+        190,
+        72
+      ]
+    },
+    {
+      "id": "discovery",
+      "type": "backend",
+      "label": "operator_discovery.py",
+      "sublabel": "算子枚举 + HW 标注",
+      "pos": [
+        380,
+        80
+      ],
+      "size": [
+        190,
+        60
+      ]
+    },
+    {
+      "id": "coverage",
+      "type": "backend",
+      "label": "coverage_map.py",
+      "sublabel": "能力地图 HTML 报告",
+      "pos": [
+        40,
+        60
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "dualgen",
+      "type": "backend",
+      "label": "双生成器 + 合并",
+      "sublabel": "explorer · seed_roundN(K.3) · merge",
+      "pos": [
+        480,
+        300
+      ],
+      "size": [
+        210,
+        72
+      ]
+    },
+    {
+      "id": "harness",
+      "type": "backend",
+      "label": "operator_harness.py",
+      "sublabel": "执行引擎 · golden 首跑对比",
+      "tag": "--monitor load_metrics",
+      "pos": [
+        750,
+        300
+      ],
+      "size": [
+        190,
+        72
+      ]
+    },
+    {
+      "id": "npu",
+      "type": "cloud",
+      "label": "Huawei NPU",
+      "sublabel": "故障卡 + 健康对照卡",
+      "pos": [
+        1010,
+        300
+      ],
+      "size": [
+        160,
+        72
+      ]
+    },
+    {
+      "id": "monitor",
+      "type": "backend",
+      "label": "npu_smi_monitor.py",
+      "sublabel": "AIC/AIV · 功耗 · 温度轮询",
+      "pos": [
+        1010,
+        500
+      ],
+      "size": [
+        170,
+        60
+      ]
+    },
+    {
+      "id": "results",
+      "type": "database",
+      "label": "会话结果",
+      "sublabel": "results/<machine_id>/session_*/",
+      "pos": [
+        750,
+        500
+      ],
+      "size": [
+        180,
+        64
+      ]
+    },
+    {
+      "id": "analyzer",
+      "type": "backend",
+      "label": "result_analyzer.py",
+      "sublabel": "device-specific · 收敛 · §3.2.5 判定",
+      "pos": [
+        750,
+        640
+      ],
+      "size": [
+        210,
+        64
+      ]
+    },
+    {
+      "id": "gknowledge",
+      "type": "database",
+      "label": "全局知识库",
+      "sublabel": "references/ + global_history/",
+      "pos": [
+        300,
+        500
+      ],
+      "size": [
+        220,
+        64
+      ]
+    },
+    {
+      "id": "kb",
+      "type": "database",
+      "label": "knowledge_base/",
+      "sublabel": "原始文档 pdf/docx/latex",
+      "pos": [
+        40,
+        720
+      ],
+      "size": [
+        190,
+        64
+      ]
+    },
+    {
+      "id": "kpipeline",
+      "type": "backend",
+      "label": "Phase K 流水线",
+      "sublabel": "K.0 inventory · K.1 提取子代理",
+      "pos": [
+        260,
+        720
+      ],
+      "size": [
+        210,
+        64
+      ]
+    },
+    {
+      "id": "know",
+      "type": "database",
+      "label": "knowledge/ 事实 + 原则",
+      "sublabel": "facts · principles(observable)",
+      "pos": [
+        500,
+        720
+      ],
+      "size": [
+        210,
+        64
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Claude Skill · .claude/skills/npu-pressure-test/",
+      "wraps": [
+        "orchestrator",
+        "discovery",
+        "coverage",
+        "dualgen",
+        "harness",
+        "analyzer",
+        "results",
+        "gknowledge",
+        "monitor",
+        "kb",
+        "kpipeline",
+        "know"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "user-to-orch",
+      "from": "user",
+      "to": "orchestrator",
+      "label": "故障描述 · 转向 · 确认",
+      "variant": "emphasis",
+      "labelDy": -26
+    },
+    {
+      "id": "orch-to-discovery",
+      "from": "orchestrator",
+      "to": "discovery",
+      "label": "P0 · 枚举算子",
+      "fromSide": "top",
+      "toSide": "bottom"
+    },
+    {
+      "id": "orch-to-coverage",
+      "from": "orchestrator",
+      "to": "coverage",
+      "label": "P3.5 · 能力地图",
+      "fromSide": "top",
+      "toSide": "bottom"
+    },
+    {
+      "id": "orch-to-dualgen",
+      "from": "orchestrator",
+      "to": "dualgen",
+      "label": "P1/P4 · 生成用例",
+      "labelDy": 60,
+      "labelDx": -40
+    },
+    {
+      "id": "dualgen-to-harness",
+      "from": "dualgen",
+      "to": "harness",
+      "label": "instances.json",
+      "labelDy": 60
+    },
+    {
+      "id": "harness-to-npu",
+      "from": "harness",
+      "to": "npu",
+      "label": "P2 · golden 对比压测",
+      "variant": "emphasis",
+      "labelDy": 60
+    },
+    {
+      "id": "monitor-to-npu",
+      "from": "monitor",
+      "to": "npu",
+      "label": "npu-smi 轮询",
+      "variant": "dashed",
+      "fromSide": "top",
+      "toSide": "bottom"
+    },
+    {
+      "id": "harness-to-results",
+      "from": "harness",
+      "to": "results",
+      "label": "results.jsonl(load_metrics)",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "results-to-analyzer",
+      "from": "results",
+      "to": "analyzer",
+      "label": "P3 · 统计分析",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "analyzer-to-dualgen",
+      "from": "analyzer",
+      "to": "dualgen",
+      "label": "未收敛 → 反馈错误率/模式",
+      "fromSide": "left",
+      "toSide": "bottom",
+      "labelAt": [
+        655,
+        478
+      ]
+    },
+    {
+      "id": "orch-to-gknowledge",
+      "from": "orchestrator",
+      "to": "gknowledge",
+      "label": "收敛后更新全局历史",
+      "variant": "dashed",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "labelAt": [
+        210,
+        425
+      ]
+    },
+    {
+      "id": "analyzer-to-know",
+      "from": "analyzer",
+      "to": "know",
+      "label": "§3.2.5 回写 evidence_log",
+      "variant": "dashed",
+      "fromSide": "bottom",
+      "toSide": "right",
+      "labelAt": [
+        715,
+        798
+      ]
+    },
+    {
+      "id": "gknowledge-to-orch",
+      "from": "gknowledge",
+      "to": "orchestrator",
+      "label": "先验:故障模式/错误率",
+      "variant": "dashed",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "labelAt": [
+        490,
+        440
+      ]
+    },
+    {
+      "id": "user-to-kb",
+      "from": "user",
+      "to": "kb",
+      "label": "放置原始文档",
+      "variant": "dashed",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "kb-to-kpipeline",
+      "from": "kb",
+      "to": "kpipeline",
+      "label": "K.0 盘点(sha256 增量)",
+      "labelDy": 56
+    },
+    {
+      "id": "kpipeline-to-know",
+      "from": "kpipeline",
+      "to": "know",
+      "label": "K.1 事实卡 · K.2 原则卡",
+      "labelDy": 56
+    },
+    {
+      "id": "know-to-dualgen",
+      "from": "know",
+      "to": "dualgen",
+      "label": "K.3 设计输入(D1×D2×D3)",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "labelAt": [
+        500,
+        470
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "编排核心",
+      "items": [
+        "Claude 决策 + Python 执行:策略/收敛判断由 Claude 负责,重计算委托脚本",
+        "autopilot recommend-then-gate:ON 自动采纳推荐,OFF 等待用户确认",
+        "golden = 首跑结果,后续逐次 bit-exact 对比暴露静默计算错误"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Phase K 知识流水线",
+      "items": [
+        "knowledge_base/ 原始文档(论文/设计文档/规格书,保留原格式含噪声)",
+        "K.0 增量盘点 → K.1 子代理提取客观事实(页码可溯源,不涉及用例设计)",
+        "K.2 原则卡:事实→机制链→最大化物理量,强制绑定 observable 指标",
+        "K.3 三维用例:D1 压测模式 × D2 算子对象 × D3 输入规格"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "故障判定 + 两层判断",
+      "items": [
+        "device-specific = 故障卡失配 − 健康对照卡失配",
+        "§3.2.5:故障激发 → 乘胜追击,提炼最小激发用例",
+        "无故障 → 查 observable 指标:机制证实(正向信号,加压)vs 机制未实现(重设计)"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "持久化",
+      "items": [
+        "会话隔离:results/<machine_id>/session_<date>_<sid8>/",
+        "每轮回写原则 evidence_log;收敛后更新全局知识库",
+        "git 提交承载全部结果与历史"
+      ]
+    }
+  ]
+}

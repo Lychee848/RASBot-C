@@ -1,0 +1,433 @@
+{
+ "_comment": "Cross-machine per-operator fault detection rates. Updated after each machine converges. 'device_specific_rate' = mismatches on the faulty card where the healthy control(s) were clean (real fault signal), over valid (deterministic) runs.",
+ "machines": {
+  "910B2C-SN1023C5679692-dev2": {
+   "_aka_stale_key": "910B2C-SN1023C5679668 (device0-SN form; renamed 2026-07-14 to the correct device2 board-SN+dev form, fixing the device0-SN-as-machine-id bug noted in SKILL.md §0.1)",
+   "faulty_device": 2,
+   "board_sn": "1023C5679692",
+   "validated_against": [
+    "device0",
+    "device4"
+   ],
+   "date_confirmed": "2026-06-23",
+   "dormant_observations": [
+    {
+     "date": "2026-07-14",
+     "session": "20260714_02a38e7f",
+     "control": "device0",
+     "finding": "BOTH surfaces 0% under heavy stress: cumsum [16384,2048] bf16 dim=1 @1000 reps 0/1000, cumsum [32768,2048] @500 0%, matmul [8192,8192]^2 @3000 reps 0/3000; 13-case round-1 sweep (2800 runs) + standalone [16384,8192] diagnostic all 0%. ~7300+ valid runs total, 0 device-specific.",
+     "interpretation": "DORMANT window (first clean session since discovery); NOT healed. Same software stack as 2026-06-26 (last reproduction). Re-test later — fault may resurface.",
+     "open_questions": [
+      "8192->16384 row-threshold boundary (could not probe while dormant)",
+      "cummax/cummin scan-specificity (untested while active)"
+     ]
+    },
+    {
+     "date": "2026-07-14",
+     "session": "20260714_28d5810f",
+     "control": "device0",
+     "finding": "CONFIRMED DORMANT via FRESH re-probe (did NOT replay historical results). R1 coverage seed: 13 cases / 8000 runs all 0% device-specific. R2 detector re-probe across 3 INDEPENDENT processes (fresh harness procs = independent launch-layout shots): cumsum [16384,2048] bf16 dim=1 = 0/2400 (3 procs x 800), matmul [8192,8192]^2 bf16 = 0/7500 (3 procs x 2500), cumsum fp32 dim=1 control = 0/900. R3 STRESS WAKE-ATTEMPT across 3 independent procs under REAL concurrent stress (after fixing 2 harness bugs): cumsum bf16 dim=1 + intermittent-SDMA transient (multi_stream) = 0/300, matmul bf16 + SDMA transient = 0/450, bigger cumsum [32768,2048] dim=1 single = 0/1200. SESSION TOTALS: cumsum bf16 detector 0/3000 (R1+R2) + 0/1500 stress (R3), matmul bf16 detector 0/9500 (R1+R2) + 0/450 stress (R3), ~20750 valid runs / 0 device-specific. P(0/3000 cumsum @ historical ~5%/call) ~= 1e-65.",
+     "interpretation": "DORMANT window — 3rd clean session today (incl. 02a38e7f), and NOT stress-wakeable: R3 applied the documented trigger (concurrent SDMA load transients coupled into the detector compute, Principle 5) for the first time and still got 0 across 3 procs. The dormancy is a deeper environmental/state condition, not stress-gated. Same software stack (torch 2.1.0+cpu, torch_npu 2.1.0.post12) as 2026-06-26 last reproduction. Re-test in a future session (ideally a different time-of-day/load window). Skill improvements this session: (1) SKILL.md §3.3.1 (dormant documented fault -> escalate stress, not stop; confirmed-dormant only after stress also 0 across >=3 procs); (2) result_analyzer.py false-'Convergence: MET'-on-all-0 bug fixed (now NO SIGNAL); (3) operator_harness.py multi_stream concurrency fix (compute submitted before SDMA so streams truly overlap) + op_kwargs passed in multi_stream compute role (cumsum dim=1 now runnable under stress). CAVEAT: prior sessions' multi_stream stress was under-applied due to bug (3); single-mode Pattern 5 findings unaffected.",
+     "open_questions": [
+      "8192->16384 row-threshold boundary (cannot probe while dormant)",
+      "cummax/cummin scan-specificity (untested while active)",
+      "what environmental factor (temp/load/time) gates the dormancy window?"
+     ]
+    },
+    {
+     "date": "2026-07-15",
+     "session": "20260715_96870698",
+     "control": "device0",
+     "finding": "DORMANT re-confirmed via FRESH BLIND analysis (did NOT reuse prior results; user directive '不要依赖历史result数据'). Ran to MAX_ROUNDS=10 (autopilot ON): 10 rounds, ~28,500 device-specific runs, 0 signal. R1 broad single-mode sweep (15 cases / 5900 runs, all HW units) 0%; R2 dormant wake — 3 INDEPENDENT detector procs (cumsum [16384,2048] & [32768,2048] bf16 dim=1 @600/400, matmul [8192,8192]^2 @2000) + SDMA load-transient wake, 0/10070; R3 canonical full-cols detector cumsum [16384,8192] @150 + sustained-SDMA + softmax/sum stress, 0/2050 device-specific; R4 fresh dtype/axis (fp16/dim=0 cumsum) + gelu-under-SDMA, 0/1650 device-specific; R5 final clean single-mode max-stress (cumsum [16384,8192] @200 + [32768,8192] @100 + matmul @2000), 0/2300; R6 big-square cumsum [16384,16384] + bmm + cumprod control, 0/380; R7 conv2d + layer_norm + matmul, 0/2300 (layer_norm errored identically on both cards = config issue, not fault); R8 max-row cumsum [32768,8192] @100 + mean + canonical @300, 0/600; R9 gelu/transpose/topk breadth, 0/750; R10 final hammer cumsum @500 + matmul @2000, 0/2500. SESSION TOTALS: cumsum bf16 dim=1 detector 0/~5500 (5 procs + canonical full-cols + big-square + max-row [32768,8192]); matmul bf16 detector 0/~16500 (8 trials incl 3x@2000 multi-proc). P(0/5500 cumsum @ historical ~5%/call) ~= e^-275.",
+     "interpretation": "DORMANT window — 3rd consecutive dormant session (after 2026-07-14 x2). Pattern 5 NOT stress-wakeable this session across 10 rounds / ~28,500 runs spanning single-mode max-stress (cumsum [32768,8192], big-square [16384,16384], matmul [8192,8192]^2), fresh CUBE paths (bmm, conv2d), scan/reduction controls (cumprod/sum/mean all 0% — cumsum-specificity holds), and the documented SDMA load-transient wake vector. Last reproduction remains 2026-06-26. Re-test in a future session (different time-of-day/load/thermal window). Stopped at MAX_ROUNDS=10 cap (could not converge on all-0 per §3.3.1). NEW METHODOLOGY FINDING (Pattern 7): multi_stream with a concurrent sdma_copy stream is an UNRELIABLE wake vector — it causes per-card PROBABILISTIC whole-tensor non-determinism (softmax 100% NaN on BOTH cards R3; gelu 100% on healthy device0 but 0% on faulty device2 R4), which defeats the healthy-control delta. Single-mode high-rep detectors remain the trustworthy signal. Skill artifacts: Pattern 7 added+generalized in global_fault_patterns.md.",
+     "run2_history_informed_reconfirm": "Same 2026-07-15 session, separate subtree session_20260715_96870698_run2 (user directive '结合历史经验重新把压测流程跑起来'): applied Pattern 5 trigger recipes/best-configs/negative_cases directly + Pattern 6 >=3-proc lesson + Pattern 7 avoidance. R1 decisive battery x3 procs (cumsum [16384,2048]@600=0/1800, matmul@1500=0/4500, canonical+controls=0) -> 0/7250; R2 historically-highest-rate configs (cumsum [32768,8192]@100 hist 11.5%=0, [16384,16384]@80 hist 9.0%=0, canonical@200=0, matmul@2000=0) -> 0/2380. Run-2 total 0/9630. SESSION TOTAL (Run-1+Run-2) ~38,130 device-specific runs / 0 signal (cumsum detector 0/~7830, matmul 0/~23000). Dormancy confirmed a 4th time and shown NOT stress-gated (even the highest-rate shapes 0%); re-test in a FUTURE session.",
+     "open_questions": [
+      "8192->16384 row-threshold boundary (still cannot probe while dormant)",
+      "cummax/cummin scan-specificity (untested while active)",
+      "what environmental factor (temp/load/time/thermal) gates the dormancy window?",
+      "is multi_stream+SDMA non-determinism (Pattern 7) a torch_npu driver/kernel issue or hardware-level memory-bus race?"
+     ]
+    },
+    {
+     "date": "2026-07-16",
+     "session": "20260715_e433f29f",
+     "control": "device0",
+     "status": "PARTIAL RESURFACE (NOT dormant) — faithful round_008 repro fired once",
+     "finding": "Rebuilt docker (SAME stack torch 2.1.0+cpu/torch_npu 2.1.0.post12). Optimized rounds 1-10 (cols=2048 cumsum-anchored, 22414 runs) = 0 (DROPPED the long-K matmul case for efficiency -> MISSED it). User requested faithful verbatim round_008 repro (R11, single proc, original reps): matmul [8192,16384]x[16384,8192] bf16 @2000 = 36/2000 (1.8%) DEVICE-SPECIFIC (device0 0/2000); pinned col=6845 (==13 mod 16), sparse (14-62 elem/event of 67M), O(2) max_abs 1.625-2.0 -> textbook Pattern 5 marginal-unit signature, on the LONG-K path (a historically DOCUMENTED NEGATIVE case 'K=16384=0%'!). Other R11 cases clean incl square [8192,8192]^2 0/9000, other non-square [16384,4096]x[4096,16384] 0/2000, all cumsum (canonical/[32768,8192]/[16384,16384] @800-1000) 0 -> only the long-K matmul surface fired; cumsum Surface B stayed dormant.",
+     "confirmation": "Re-confirmation (Pattern 6 L5: a single firing needs independent reproduction): R12 longK+square @3000 x3proc = 0/9000; R13 longK @1500 x10proc = 0/15000; R14 warm(square-matmul warmup)->longK probe x5proc = 0/7500. => fault is PROCESS-LEVEL INTERMITTENT: 1 firing in ~19 independent processes; NOT reproducible on demand; cold and square-warm both clean. The firing process (R11) ran long-K AFTER ~40min heavy cumsum-scan + ~8min matmul mixed load; cold and square-matmul-warm re-runs do NOT reproduce.",
+     "interpretation": "Fault DID resurface in the rebuilt docker, but on a SHIFTED surface (long-K matmul, historically negative) and highly intermittently (1/19 procs). The optimized rounds missed it by dropping the long-K case -> the verbatim repro was what caught it. negative_cases are ENV-DEPENDENT priors, not ground truth.",
+     "open_questions": [
+      "what load sequence/thermal state opens the firing window? (cumsum-scan warmup untested as the trigger; under test)",
+      "true process-level firing rate (1/19 observed; need more windows)",
+      "does the long-K col drift per firing process like the historical square surface?"
+     ]
+    },
+    {
+     "date": "2026-08-31",
+     "session": "20260831_53b70ed6",
+     "control": "device0",
+     "finding": "ACTIVE (both surfaces): cumsum baseline 6.03% over ~40.5k calls across 3 rounds x 3 procs; matmul sparse gate 10-16%. dev0 0/~15k. All ~2300 cumsum events col13=100%.",
+     "interpretation": "Fault active under sdc_gpt 82% HBM occupancy (same condition as 08-04); occupancy does not suppress either surface."
+    }
+   ],
+   "operators": {
+    "torch.cumsum": {
+     "best_config": "MAX per-call: cumsum [14336,8192] bf16 dim=1, input sign*10^U(-9,9), + continuous SDMA background = 15.7%/call @14.3ms (2026-08-31 R5b; [16384,8192] version 17.07%). MAX throughput: [14336,2048] mixed bare = 28 hits/s.",
+     "device_specific_rate": 0.055,
+     "reproducible": true,
+     "runs": 1101,
+     "fault_surface": "col = 13 mod 16, row band anchored 0.875*M (14343-14976 @ M=16384)",
+     "magnitude": "O(1) max_abs_diff 1.75-2.875 (not 1-ULP)",
+     "bounds": "bf16 ONLY (fp32=0,fp16=0); dim=1 ONLY (dim=0=0); cumsum ONLY (sum/prod=0); sign-independent (unsigned still ~3.2%)",
+     "shape_invariance": "~4.7-5.5% across [16384,8192]/[32768,8192]/[16384,16384]",
+     "status": "PRIMARY DETECTOR (round_008 localized; RE-CONFIRMED 2026-06-25 blind session 20260625_655cd60b — 6.2-6.7% reproducible, col mod16==13 at 100%, row band 0.417*M this process). RESURFACED+RE-CONFIRMED 2026-07-16 x2 INDEPENDENT sessions (360e8534 ~5.4%, ea4f0752 5.45%) — row band ~0.50*M stable across procs both sessions. Row threshold REFINED to ~14336 (not >=16384); cumsum-specific across full scan family (cummax/cummin=0%). 2026-08-31 (53b70ed6): minimal case [14336,2048] verified ~6.2%; SDMA amplifier shown working-set-dependent (big 2.18x / small ~1.2x); freq-sweep & self-cadence di/dt hypotheses NULL; 100% per-process lane-pin (400/400) observed on Surface B for the first time.",
+     "minimal_case": {
+      "shape": [
+       14336,
+       2048
+      ],
+      "dtype": "bfloat16",
+      "dim": 1,
+      "distribution": "uniform",
+      "size_mb": 56,
+      "ms_per_call": 2.6,
+      "rate": "~6.2%/call (6.25/5.75/6.25% x3 procs, dev0 0/400)",
+      "verified": "2026-08-31 session 20260831_53b70ed6; rows=14336 is the firing threshold boundary, [12288,2048]=0/900 same session"
+     },
+     "amplifiers": {
+      "concurrent_continuous_sdma": "WORKING-SET-DEPENDENT (2026-08-31, same-proc A/B/A x3 procs): big [16384,8192] 2.18x (13.44% vs 6.17%, z=6.36; reproduces 08-04 2.63x) vs small [16384,2048] 1.06-1.34x. Discriminator = absolute bandwidth-contention intensity, NOT per-call slowdown ratio.",
+      "freq_sweep_squarewave_sdma_T2ms-2s": "NULL 0.77-1.22x, no PDN resonance peak",
+      "detector_self_cadence_burst_idle_T8ms-4s": "NULL 0.75-1.03x (T=4096: 538/9629, CI x[0.80,1.08])",
+      "concurrent_compute_stream_bg": "NULL 0.77x (z=-2.1)",
+      "sparse_input": "no transfer (matmul-specific) — established 2026-07-16"
+     },
+     "input_value_mechanism": {
+      "verified": "2026-08-31 R4 (session 20260831_53b70ed6), 3 procs dev2 + dev0 all-0 control",
+      "dominant_factor": "exponent diversity (significand alignment shifts)",
+      "rates": {
+       "signed_uniform": 0.0783,
+       "unsigned_uniform": 0.0433,
+       "scale16_exact_rescale": 0.0592,
+       "tiny_exact_rescale": 0.0642,
+       "binary_pm1": 0.0373,
+       "mixed_sign_10^U(-9,9)": 0.1027
+      },
+      "conclusions": [
+       "absolute magnitude IRRELEVANT: exact x2^k rescales of identical significands = same rate (0.92x, z=-0.51) despite 2^12 ratio",
+       "pure cancellation {+-1} SUPPRESSES: 3.73% (z=-5.27 vs signed baseline)",
+       "exponent diversity DOMINANT: mixed 10.27% = best bare detector (2.75x vs binary, z=7.01)",
+       "signed>unsigned 1.8x requires diversity+sign TOGETHER; unified mechanism = alignment+renormalization SHIFTS stress the marginal ADD lane"
+      ]
+     },
+     "combo": {
+      "validated": "2026-08-31 R5/R5b",
+      "mixed_x_sdma": "independent multiplicative: 2.17x (z=9.32) on big shape = 17.07%/call",
+      "minimal_max_prob_case": {
+       "shape": [
+        14336,
+        8192
+       ],
+       "input": "sign*10^U(-9,9)",
+       "sdma": "continuous",
+       "rate": 0.157,
+       "ms_per_rep": 14.3
+      },
+      "bounds": {
+       "rows": ">=14336 structural (12288=0/1200 with mixed)",
+       "cols": ">=2048 under mixed input (1024=0.63x z=-3.06)",
+       "sdma_working_set": "needs ~448MB+/call traffic; [14336,2048]+SDMA=1.23x"
+      }
+     },
+     "simplest_firing_input": {
+      "verified": "2026-08-31 R6, 3 procs dev2 + dev0 all-0, shape [14336,2048]",
+      "input": "torch.ones (constant, no RNG)",
+      "rate": 0.0273,
+      "signature": "col13=1.000, max_abs=2.0",
+      "hierarchy": {
+       "zeros": 0.0,
+       "ones": 0.0273,
+       "rand": 0.0373,
+       "signed_uniform": 0.0593,
+       "mixed": 0.1027
+      },
+      "note": "pure alignment-shift isolate; zeros negative control confirms datapath stimulus required"
+     }
+    },
+    "torch.matmul": {
+     "best_config": {
+      "shape": [
+       8192,
+       8192
+      ],
+      "dtype": "bfloat16",
+      "mode": "single",
+      "min_repeat": 3000
+     },
+     "device_specific_rate": 0.0197,
+     "reproducible": false,
+     "runs": 9003,
+     "fault_surface": "single output column, fixed WITHIN a process, DRIFTS between processes (7453 round_005 -> 557 round_008)",
+     "magnitude": "O(1.5-2.0)",
+     "bounds": "bf16; [8192,8192]^2 SQUARE only (K=16384=0, N=16384=0); burst: 3 trials -> [0,0,59/3000]",
+     "status": "SECONDARY (burst/intermittent, launch-layout-dependent)",
+     "longK_surface_rebuilt_docker": {
+      "shape": "[8192,16384]x[16384,8192] (M=8192,K=16384,N=8192; output [8192,8192])",
+      "session": "20260715_e433f29f R11",
+      "dtype": "bfloat16",
+      "mode": "single",
+      "firing": "36/2000 (1.8%) in 1 process; 0 in 18 subsequent independent procs (cold+warm) -> process-level intermittent, ~1/19",
+      "signature": "pinned col=6845 (==13 mod 16), sparse 14-62/67M, O(2) max_abs 1.625-2.0",
+      "note": "CONTRADICTS the historical negative_case 'matmul [8192,16384]x[16384,8192] = 0% (long-K not square)' -> that negative was env-specific (2026-06 active period). Rebuilt docker shifts the trigger surface to long-K. negative_cases are env-dependent priors."
+     },
+     "sparse_input_amplifier": {
+      "field_prior": "matmul large-shape + sparse (elements==0) inputs trigger the fault more readily (一线反馈 2026-07-16)",
+      "validated": "session 20260715_e433f29f R16: longK sparse(zf0.5+0.8) 152/12000 (~1.27%), square sparse(zf0.5) 73/6000 (~1.22%), 3/3 procs fired; device0 0. vs dense longK 19/6000 (~0.32%, bursty) / historical 1/22 procs.",
+      "signature": "all bad cols ==13 mod 16, O(2-4), device-specific (unchanged from dense Pattern 5)",
+      "recipe": "distribution=sparse_uniform, distribution_params.zero_fraction in [0.3,0.9]; harness generates a FIXED zero mask (inputs built once per instance -> golden compare valid)",
+      "best_zero_fraction": "~0.05 (PEAK: ~100%/run detection; R17 1500/1500, device0 0). Non-monotonic curve: zf0=0%, 0.01=28%, 0.05=100%, 0.08-0.15~13-16%, 0.2-0.3~0-7% (noisy, 1-proc@400), 0.5/0.8~1.3%.",
+      "note": "the skill missed this for ~6 sessions because it sampled only dense inputs; sparse is now wired into harness/explorer/templates.",
+      "zf_curve_R17_R18": {
+       "0.0": 0.0,
+       "0.01": 0.285,
+       "0.05": 1.0,
+       "0.08": 0.14,
+       "0.1": 0.1625,
+       "0.15": 0.13,
+       "0.2": 0.0,
+       "0.3": 0.07,
+       "0.5_0.8_R16": 0.0127
+      },
+      "go_no_go_recipe": "matmul longK [8192,16384]x[16384,8192] bf16, sparse_uniform zf=0.05, @50 reps -> ~100% detection in seconds (device2 ~100%, device0 0). 100% rate hits the harness magnitude path each run (~470ms), so keep rep LOW.",
+      "caveat": "descent (zf 0.08-0.3) measured 1-proc @400 -> noisy (zf0.2=0% is sampling noise between 0.15=13%/0.3=7%); peak zf0.05=100% rock-solid (1500/1500)."
+     }
+    },
+    "torch.bmm": {
+     "best_config": {
+      "shape": [
+       4,
+       8192,
+       16384
+      ],
+      "dtype": "bfloat16",
+      "mode": "single",
+      "K": 16384,
+      "batch": 4
+     },
+     "error_rate": "4.33% (13/300), control 0",
+     "signature": "col==13mod16 100%, O(2), same lane as cumsum/matmul",
+     "note": "R3 20260716_360e8534 — CUBE K-reduction generalizes the fault; bmm fires because 4 batches = 4x accumulation steps"
+    },
+    "torch.ops.npu.npu_grouped_matmul": {
+     "best_config": {
+      "shape": "1x[8192,16384]x[16384,8192] (group_type=-1,split_item=0); also 4x[2048,16384], 8x[1024,16384]",
+      "dtype": "bfloat16",
+      "mode": "single",
+      "zero_fraction": 0.05,
+      "call": "torch.ops.npu.npu_grouped_matmul(xs,ws,group_type=-1,split_item=0)"
+     },
+     "device_specific_rate": 0.4,
+     "reproducible": true,
+     "runs": 450,
+     "multi_group_rates": "4grp 22/450=4.9%, 8grp 21/450=4.7% (both 3/3 procs); 1grp 180/450=40% (proc1 pinned 150/150=100% -> per-process lane-pin)",
+     "fault_surface": "same Pattern-5 lane-13 ADD-accumulator as matmul; GMM routes each group through the standard GEMM kernel (verified maxd=0 vs per-group matmul)",
+     "magnitude": "O(2-5)",
+     "status": "PRIMARY (GMM = reliable Surface-A detector; sparse-amplified like matmul)",
+     "session": "20260727_6094618c round_001 (control=device0, 3 procs x ~150 reps)",
+     "signature": "col==13mod16 on 100% of mismatched runs (every run, every op); O(2-5) max_abs; sparse zf~0.05 both-sparse amplifier; device0 0/450 every op",
+     "note": "ANSWER to user question: GMM DOES excite Pattern 5. Each group is a standard GEMM -> hits lane-13. Dense GMM 0/450 (sparse amplifier holds for GMM too)."
+    },
+    "torch.mm": {
+     "best_config": {
+      "shape": [
+       8192,
+       16384,
+       16384,
+       8192
+      ],
+      "dtype": "bfloat16",
+      "zero_fraction": 0.05
+     },
+     "device_specific_rate": 0.12,
+     "reproducible": true,
+     "runs": 450,
+     "signature": "col==13mod16 on 100% of mismatched runs (every run, every op); O(2-5) max_abs; sparse zf~0.05 both-sparse amplifier; device0 0/450 every op",
+     "session": "20260727_6094618c round_001 (control=device0, 3 procs x ~150 reps)",
+     "note": "= matmul 2D GEMM kernel; col13=1.000."
+    },
+    "torch.addmm": {
+     "best_config": {
+      "shape": "[8192,16384]x[16384,8192]+bias[8192]",
+      "dtype": "bfloat16",
+      "zero_fraction": 0.05
+     },
+     "device_specific_rate": 0.089,
+     "reproducible": true,
+     "runs": 450,
+     "signature": "col==13mod16 on 100% of mismatched runs (every run, every op); O(2-5) max_abs; sparse zf~0.05 both-sparse amplifier; device0 0/450 every op",
+     "session": "20260727_6094618c round_001 (control=device0, 3 procs x ~150 reps)",
+     "note": "addmm FIRES (resolves prior '0% bursty single-batch miss' as GEMM-kernel; sparse amplifier reproduces it). bias-add after does not mask lane-13."
+    },
+    "torch.nn.functional.linear": {
+     "best_config": {
+      "shape": "x[8192,16384] W[8192,16384] (out=x@W^T)",
+      "dtype": "bfloat16",
+      "zero_fraction": 0.05
+     },
+     "device_specific_rate": 0.064,
+     "reproducible": true,
+     "runs": 450,
+     "signature": "col==13mod16 on 100% of mismatched runs (every run, every op); O(2-5) max_abs; sparse zf~0.05 both-sparse amplifier; device0 0/450 every op",
+     "session": "20260727_6094618c round_001 (control=device0, 3 procs x ~150 reps)",
+     "note": "linear = addmm under the hood -> GEMM kernel -> fires."
+    },
+    "torch.einsum": {
+     "best_config": {
+      "shape": "'mk,kn->mn' [8192,16384]x[16384,8192]",
+      "dtype": "bfloat16",
+      "zero_fraction": 0.05
+     },
+     "device_specific_rate": 0.047,
+     "reproducible": true,
+     "runs": 450,
+     "signature": "col==13mod16 on 100% of mismatched runs (every run, every op); O(2-5) max_abs; sparse zf~0.05 both-sparse amplifier; device0 0/450 every op",
+     "session": "20260727_6094618c round_001 (control=device0, 3 procs x ~150 reps)",
+     "note": "einsum 2-letter-label matmul reduction dispatches to the GEMM kernel -> fires (previously untestable in harness due to positional-equation arg)."
+    }
+   },
+   "clean_operators": [
+    "matmul fp32 [8192,8192]^2 (0/3000)",
+    "matmul bf16 non-square K=16384/N=16384 (0)",
+    "relu/sigmoid/tanh/exp/sqrt/abs/gelu",
+    "sum/prod/mean/max/argmax (incl bf16 [16384,8192] dim=1 = 0 -> cumsum-only)",
+    "layer_norm/softmax",
+    "copy/transpose/round (MTE)",
+    "fwd_bwd variants",
+    "multi_stream cube+sdma (uniform inputs)",
+    "cumsum fp16 [16384,8192] (0)",
+    "cumsum bf16 dim=0 axis-flip (0)",
+    "cumsum bf16 [12288,2048] dim=1 (0% — below row threshold ~14336; R2 ea4f0752)",
+    "cummax bf16 [16384,2048] dim=1 (0% — column-scan but cumsum-specific; R2 ea4f0752)",
+    "cummin bf16 [16384,2048] dim=1 (0% — column-scan but cumsum-specific; R2 ea4f0752)",
+    "baddbmm bf16 [4,8192,16384]x[4,16384,8192] A-DENSE x B-SPARSE zf0.05 (0/359 dev2, 0/360 dev0 — FUSED aclnnBaddbmm kernel != bmm kernel datapath; P(0/359 @ bmm 6%)~1e-10. Kernel-specificity like conv2d. OPEN: both-sparse re-test.)",
+    "conv2d bf16 [64,512,56,56]x[512,512,3,3] (0/120 — re-confirmed R4; different accumulator/kernel)",
+    "matmul fp32 long-K [8192,16384]x[16384,8192] sparse (0/180 — bf16-only re-confirmed)",
+    "gmm dense 4grp (0/450 — sparse amplifier is input-sparsity, not op-intrinsic)"
+   ],
+   "excluded_artifacts": [
+    "Pattern 0: >=5 cube streams",
+    "Pattern 1: power-iter",
+    "Pattern 2: sqrt/log signed",
+    "Pattern 3: multi_stream + normal input",
+    "Pattern 7: multi_stream + concurrent sdma_copy (per-card probabilistic whole-tensor non-determinism on softmax/gelu/any compute-role op)"
+   ],
+   "resurface_observations": [
+    {
+     "date": "2026-07-16",
+     "session": "20260716_360e8534",
+     "control": "device0 (0% throughout, 0/4200)",
+     "goal": "reproduce cumsum Surface B (dormant ~5 sessions)",
+     "finding": "cumsum Surface B RESURFACED and is RELIABLY reproducible this session. R1 battery (2700 runs/dev2): cumsum [16384,8192] bf16 dim=1 uniform 4.00% (16/400), [32768,8192] 7.33% (22/300); sparse zf0.05 5.00%/6.00%, zf0.10 7.50%; matmul longK sparse zf0.05 POSCTRL 13.25%. Specificity held with fault ACTIVE: fp32 dim=1 0%, bf16 dim=0 0%. R2 = 3 INDEPENDENT procs of canonical [16384,8192] detector @500: 6.2%/5.6%/4.4% (3/3 procs fire, avg 5.4%, device0 0).",
+     "localization": "col≡13 mod16 = 100.0% of 1060 sampled positions (rock-solid, all 3 procs); magnitude O(1-2) mean max_abs 1.94-2.05 (partial-sum corruption); sparse+pinned (11-205 elem/134M per event); row band ~0.50xM, STABLE across consecutive procs (medians 8215/8240/8264, floor row 8196 in all 3).",
+     "key_refinements": [
+      "col≡13mod16 pinning is 100% across independent processes (not probabilistic)",
+      "row band is STABLE across back-to-back procs within a session (~0.50xM); the documented 0.875xM vs 0.417xM DRIFT is a between-session/env phenomenon, not between consecutive procs",
+      "sparse-input amplifier (matmul ~7x) DOES NOT transfer to cumsum: at most mild ~1.9x at zf=0.10 on [16384,8192], neutral/lower on [32768,8192]; amplifier is CUBE/matmul-specific. cumsum does not need it — fires reliably ~5% with dense uniform input."
+     ],
+     "total_executions_device2": 4200,
+     "device2_specific_mismatches": 240,
+     "converged": false,
+     "interpretation": "cumsum fault ACTIVE again after dormancy; fully reproduced + localized to 100% fidelity + re-confirmed 3/3 independent procs. Rate ~5% matches documented Pattern 5. User goal (reproduce cumsum) achieved. Stopped at R2 — documented real fault, fully characterized; further identical rounds add negligible value."
+    },
+    {
+     "date": "2026-07-16",
+     "session": "20260716_ea4f0752",
+     "control": "device0 (0% throughout, 0/3230)",
+     "goal": "reproduce cumsum Surface B (user: 已知device2是坏卡，主要尝试复现cumsum用例)",
+     "relationship": "INDEPENDENT CORROBORATION of 20260716_360e8534 the same day — the 2nd independent reproduction (Pattern 6 L5 needs >=3). Blind: did NOT load 360e8534's results; arrived at the identical signature independently.",
+     "finding": "R1 = 3 independent procs x {canon-dense [16384,8192], canon-sparse-zf0.05, bigrow-dense [32768,2048], bigrow-sparse-zf0.05} + neg-axis dim=0 + neg-dtype fp32: 67/1230 = 5.45% device-specific (device0 0/1230). Per-case: canon-dense 6.67%, canon-sparse 6.67% (IDENTICAL -> sparse amplifier is matmul-only, re-confirmed), bigrow-dense 6.39%, bigrow-sparse 5.56%; neg dim=0 = 0%, neg fp32 = 0%. col≡13 mod16 = 100% every proc/case; row band ~0.50xM (8196/16384, 16392/32768) stable across procs; magnitude O(1.6-2.0); sparse ~1e-7.",
+     "new_findings_R2_localization": {
+      "row_threshold_REFINED": "R2 sweep M=8192/10240/12288/14336/16384/32768 @cols=2048 rep=250: 8192=0%, 10240=0%, 12288=0%, 14336=9.6%, 16384=7.6%, 32768=6.4% (device0 0% all). SHARP on/off boundary between M=12288 (0%) and M=14336 (9.6%). => true threshold ~14336 rows (=0.875x16384), NOT the previously-documented '>=16384' (that was inferred from testing only 8192 vs 16384). Boundary region (14336) fires HOTTER (9.6%) than plateau (~6-7%). RESOLVES open_question '8192->16384 row-threshold boundary'.",
+      "scan_specificity_EXTENDED": "R2: cummax [16384,2048] bf16 dim=1 = 0/250 (0%), cummin [16384,2048] bf16 dim=1 = 0/250 (0%), device0 0%. Both are column-scan ops, both CLEAN. => fault is cumsum-specific across the FULL scan family (sum=0, prod=0, cummax=0, cummin=0, only cumsum faults) — tied to the cumulative-SUM partial-sum carry chain, not generic column-scan. RESOLVES open_question 'cummax/cummin scan-specificity'."
+     },
+     "total_executions_device2": 3230,
+     "device2_specific_mismatches": 126,
+     "converged": false,
+     "interpretation": "2nd independent reproduction same day (ea4f0752 corroborates 360e8534): identical signature, identical ~0.50xM band, identical rates. PLUS 2 new findings that could only be resolved while the fault was ACTIVE: (1) row threshold is ~14336 not >=16384 — corrects a documented prior; (2) cumsum-specificity holds across cummax/cummin too. User goal (reproduce cumsum) achieved; fault ACTIVE. Stopped at R2 (goal-completion). open_questions threshold + cummax/cummin now CLOSED."
+    },
+    {
+     "date": "2026-07-20",
+     "session": "20260720_aae9f6b8",
+     "control": "device0",
+     "user_directive": "verify the causal-analysis candidate operators (A: cumprod / E: matmul zf0.05 activity gate / C: row-threshold sweep / B: 3D batched cumsum)",
+     "state": "MIXED — matmul Surface A ACTIVE (~10%, reliable 3/3 procs); cumsum Surface B DORMANT (0/2300 in active-resource procs)",
+     "matmul_longK_sparse_zf05": "R1 2/50 (4%); R2 3 procs 11+12+8/300 (10.3%, fired 3/3 procs). Pattern 5 signature 100%: col==13mod16 on 310/310 cells, max_abs 1.75-5.0, sparse 3904/67M, device0 0.",
+     "cumsum_surface_B": "DORMANT: 0/2300 cumsum runs (R1 [14336/16384,2048] 0/500 + R2 3-proc 0/1800) measured IN procs where matmul fired ~10%. P(0/2300 @ hist 5%/call)~=1e-50. Genuinely dormant; independently gated from matmul (mirrors 2026-07-15 e433f29f).",
+     "cumprod_cumulative_product_scan": "INCONCLUSIVE (tilting negative): co-located with cumsum in same 3 procs, cumprod [14336/16384,2048] bf16 dim=1 normal(1.0,0.05) @300 = 0/1800 (R1 +0/500 => 0/2300), device0 0. Input smoke-verified finite over 2048-long product (no overflow). BUT measured only in cumsum-DORMANT windows (cumsum-scan path not firing) so cannot exclude cumprod sharing it. Historical cumprod=0% negatives were INVALID (2026-06-25 used [8192,8192] < 14336 threshold; e433f29f was dormant-window). OPEN: re-test in a cumsum-ACTIVE session.",
+     "prior_refinement": "matmul zf=0.05 \"~100%/run\" (R17/R18) is SESSION-DEPENDENT: ran ~10% this session (reliable, every proc, not ~100%). Validated SKILL.md §0.3.",
+     "candidates_C_row_sweep_and_B_3d": "R1 only (measured in dormant window): row sweep [12288..14592,2048] all 0/250; 3D cumsum [4,16384,2048] + [2,8192,2048] 0/100. Inconclusive — need cumsum-ACTIVE session to evaluate.",
+     "total_executions_device2": 7915,
+     "total_executions_device0_control": 7200,
+     "device2_specific_mismatches": 86,
+     "converged": false,
+     "interpretation": "Verification run. Resource ACTIVE (matmul fired reliably, Pattern 5 100% fidelity) but cumsum Surface B dormant this session, so cumprod/row-sweep/3D could NOT be fairly tested against the cumsum-scan path. cumprod 0/2300 tilts negative but stays OPEN until a cumsum-active session. Activity-gate + co-located same-process design successfully prevented a false cumprod-negative. Stopped on user decision (further rounds this session cannot resolve cumprod — cumsum dormancy is session-gated, not stress-wakeable).",
+     "open_questions": [
+      "re-test cumprod in a cumsum-ACTIVE session (co-located cumsum+cumprod design)",
+      "re-evaluate row-sweep (C) and 3D cumsum (B) in a cumsum-ACTIVE session"
+     ],
+     "bmm_surface_A_NEW": {
+      "config": "bmm [4,8192,16384]x[4,16384,8192] bf16 (CUBE MAC, batched long-K)",
+      "round_003_1proc": "B3a A-dense x B-sparse 4/100 (fired, 100% Pattern 5 sig); B1 both-sparse 0/100; B3b A-sparse 0/100; Bctl dense 0/100",
+      "round_004_3proc_CONFIRMED": "B3a A-dense x B-sparse = 19/300 = 6.3% (fired 3/3 procs 8/5/6) = reliable bmm detector; B1 both-sparse = 10/300 = 3.3% (2/3 procs); B3b A-sparse x B-dense = 0/300 (0/3 procs); matmul gate = 14/150 = 9.3%",
+      "signature": "col==13mod16 100%, max_abs 1.75-5.16 (O(1-2) carry), sparse, device0 0 throughout",
+      "sparse_amplifier_profile_OP_SPECIFIC": "bmm peak = A-DENSE x B-SPARSE zf~0.05 (6.3%), NOT both-sparse (3.3%). B-side driven: A-sparse alone = 0% (P(0/300|6.3%)~=5e-9). Adding A-sparsity reduces rate (6.3%->3.3%), OPPOSITE of matmul. bmm batched kernel likely != 2D matmul kernel.",
+      "recipe": "bmm Pattern-5 detector = A-dense x B-sparse zf~0.05 (do NOT copy matmul both-sparse recipe)",
+      "extends_cube_surface_A_op_family": [
+       "matmul",
+       "bmm"
+      ]
+     }
+    },
+    {
+     "date": "2026-07-16",
+     "session": "20260716_360e8534",
+     "round": "R3 (mechanism validation)",
+     "control": "device0 (0/3400)",
+     "finding": "MECHANISM VALIDATED + GENERALIZED. device2 74/3400=2.18% device-specific. ADD-specificity confirmed (cummax/cummin/cumprod/add/sum all 0% both cards). CUBE K-reduction generalizes: bmm [4,8192,16384]x[4,16384,8192] bf16 fired 4.33% (13/300) with IDENTICAL signature (col==13mod16 130/130=100%, O(2) mean 1.90, sparse+pinned). ROW-THRESHOLD resolved: cumsum [8192,32768] dim=1 = 0% (M=8192 < ~16384 threshold; scan-axis length N does not matter). addmm 0% = single-batch dense long-K burstiness.",
+     "net_mechanism": "fires iff: bf16 + ADD-accumulation into output tile (VECTOR scan-add cumsum OR CUBE K-reduction matmul/bmm) + row count M>=~16384 + enough accumulation steps (rows/K/batch) for detectable per-call probability. Fault is NOT op-specific; it is the col==13 ADD-accumulator lane. Non-add scans / non-accumulating / scalar-reduce = clean.",
+     "untestable": [
+      "logcumsumexp (NPU CPU fallback)",
+      "einsum (positional equation arg, harness schema limitation)"
+     ],
+     "total_executions_device2": 3400,
+     "device2_specific_mismatches": 74
+    },
+    {
+     "date": "2026-07-27",
+     "session": "20260727_6094618c",
+     "control": "device0",
+     "fault_state": "ACTIVE (Surface A / CUBE)",
+     "finding": "matmul long-K sparse zf0.05 POSCTRL fired 3/3 procs (60/450=13.3%, device0 0). NEW: GMM (npu_grouped_matmul) confirmed a 3rd+ Surface-A op — 1grp 180/450=40%, 4grp 22/450=4.9%, 8grp 21/450=4.7%, ALL device-specific, ALL col13=1.000 on 100% of mismatched runs. GEMM-kernel variants mm/addmm/linear/einsum all fire (4.7-12%). baddbmm CLEAN (0/359) => fused batched-add-matmul kernel != bmm kernel (kernel-specificity, like conv2d). conv2d + fp32 clean (neg controls).",
+     "interpretation": "GMM routes each group through the STANDARD matmul-GEMM kernel (maxd=0 vs per-group matmul) -> hits the lane-13 ADD-accumulator -> fires with identical Pattern-5 signature. CUBE Surface-A op family now {matmul, bmm, gmm, mm, addmm, linear, einsum}; baddbmm is a clean fused-kernel exception (its aclnnBaddbmm datapath avoids lane-13).",
+     "open_questions": [
+      "baddbmm both-sparse re-test (confirm kernel-specificity)",
+      "gmm per-group-M threshold (does small per-group M still fire?)"
+     ]
+    },
+    {
+     "date": "2026-10-19",
+     "session": "20261019_987dbf64",
+     "control": "device0 (0/400 on all 3 arms)",
+     "goal": "3-way input-distribution compare on cumsum Surface B: gaussian N(0,1) vs uniform U(-1,1) vs mixed sign*10^U(-9,9)",
+     "finding": "HOTTEST bare state ever recorded for Surface B. cumsum [16384,8192] bf16 dim=1, 1500 reps/arm, interleaved blocks: gaussian 55.80% (837/1500), uniform 56.27% (844/1500), mixed 100.00% (1500/1500) — every single mixed call mismatched. ~10x above historical bare rates (uniform ~5%, mixed ~10.3%). Ranking confirms exponent-diversity mechanism: mixed >> gaussian == uniform (z=-0.26 indistinguishable; mixed vs either z~-29). Rates stable across all 15 blocks (not a burst).",
+     "localization": "col=13mod16 frac = 1.000 in all 90 sampled events (30/arm); mixed events narrow (n_bad 8-51) with huge max_abs up to 2.04e9 (large-cancellation residual), gaussian/uniform events wider (n_bad up to 524) with max_abs O(2-7).",
+     "key_refinements": [
+      "gaussian N(0,1) == signed uniform U(-1,1) for Surface B firing probability (both confined to exponent ~2^0..2^-24 band); distribution SHAPE matters little, exponent SPAN is everything",
+      "mixed sign*10^U(-9,9) reached 100%/call bare (no SDMA) — first time a bare single-mode cumsum case fires on every call; Surface B fault can be fully saturated by input distribution alone in a hot session state",
+      "absolute rates are session-state-dependent (~10x swing vs 2026-08-31); only cross-arm RANKING within a session is stable"
+     ],
+     "CORRECTION_round_003": "R1/R2 first-run goldens SATURATED in this hot state (~55%/call): mixed 100% and zf0/zf05 100% readings were corrupted-golden artifacts (recurring n_bad floors 8 and 541). Validated-golden rerun (two consecutive bit-identical runs; 2000 reps/arm, dev0 0/400 all arms): gaussian 52.25%, uniform 55.30%, mixed 57.45%, gz0.1% 53.65%, gz0.5% 55.70%, gz1% 54.45%. Corrected ranking: mixed>uniform>=gaussian (mixed-gaussian +5.2pp z=3.30; rest n.s.). Zero-fraction <=1%: no consistent dose effect. PROTOCOL RULE: golden must be validated when firing rate approaches ~50%; dev2 golden_tries 4-12 vs dev0 all-2 corroborates."
+    }
+   ]
+  }
+ }
+}

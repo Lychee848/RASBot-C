@@ -1,0 +1,20 @@
+
+=== device=0 dtype=bf16 mode=mix t_off=2000.0ms reps=20×6配方 chain=3 wall=242s ===
+  [randn_x1]
+      pos1: 0/20 (0.0%) col_mod16=[] max_rel=0.0000  pos2: 0/20 (0.0%) col_mod16=[] max_rel=0.0000  pos3: 0/20 (0.0%) col_mod16=[] max_rel=0.0000
+  [randn_x025]
+      pos1: 0/20 (0.0%) col_mod16=[] max_rel=0.0000  pos2: 0/20 (0.0%) col_mod16=[] max_rel=0.0000  pos3: 0/20 (0.0%) col_mod16=[] max_rel=0.0000
+  [randn_x1_b]
+      pos1: 0/20 (0.0%) col_mod16=[] max_rel=0.0000  pos2: 0/20 (0.0%) col_mod16=[] max_rel=0.0000  pos3: 0/20 (0.0%) col_mod16=[] max_rel=0.0000
+  [unif_025]
+      pos1: 0/20 (0.0%) col_mod16=[] max_rel=0.0000  pos2: 0/20 (0.0%) col_mod16=[] max_rel=0.0000  pos3: 0/20 (0.0%) col_mod16=[] max_rel=0.0000
+  [unif_1]
+      pos1: 0/20 (0.0%) col_mod16=[] max_rel=0.0000  pos2: 0/20 (0.0%) col_mod16=[] max_rel=0.0000  pos3: 0/20 (0.0%) col_mod16=[] max_rel=0.0000
+  [randn_x00625]
+      pos1: 0/20 (0.0%) col_mod16=[] max_rel=0.0000  pos2: 0/20 (0.0%) col_mod16=[] max_rel=0.0000  pos3: 0/20 (0.0%) col_mod16=[] max_rel=0.0000
+
+--- 按位置合计 (所有配方) ---
+  pos1: firing=0/120 (0.0%)  col_mod16=[]  max_rel=0.0000
+  pos2: firing=0/120 (0.0%)  col_mod16=[]  max_rel=0.0000
+  pos3: firing=0/120 (0.0%)  col_mod16=[]  max_rel=0.0000
+判定: 未激发。注意: 0 激发不等于健康 — 激发态会自发翻转, 请稍后复测或加大 --reps 长跑
