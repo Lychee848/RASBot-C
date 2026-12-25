@@ -1,9 +1,9 @@
 <img src="assets/logo.png" alt="RASBot-C Logo" width="180" />
 
-# RASBot-C 静默数据故障SDC感知检测与分析
+# RASBot-C：静默数据故障SDC感知检测与分析
 Reliability, Availiabity, Serviceability (RAS) Bot-C, for Silent Data Corruption (SDC) stress test design and analysis
 
-RASBot-C 是一套面向华为昇腾 NPU 静默数据损坏（Silent Data Corruption，SDC）的自动化 Skill。它以 Agent 工作流为编排核心，以压测执行、结果分析和模型取证脚本为工具，围绕两项核心能力展开：
+RASBot-C 面向计算芯片静默数据损坏（Silent Data Corruption，SDC）的自动化 Skill。它以 Agent 工作流为编排核心，以压测执行、结果分析和模型取证脚本为工具，围绕两项核心能力展开：
 
 1. **压测用例挖掘**：从算子、输入、执行模式和历史故障知识出发，自动生成并执行候选用例，根据实测反馈持续演化，挖掘高检出率、可复现的故障检测器。
 2. **模型训练SDC故障现场定位分析**：复现模型训练SDC异常现场后，通过真实操作数回放和逐项消融，提取可独立运行的最小压测用例。
